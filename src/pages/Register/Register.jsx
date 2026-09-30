@@ -5,7 +5,7 @@ import regBg from "../../assets/registration_bg.png"
 import { FaUser } from "react-icons/fa"
 import { FiLock, FiGlobe, FiClock, FiShield } from "react-icons/fi"
 import { useLogin } from "../../context/LoginContext"
-import { Sparkles, CheckCircle2, Upload } from "lucide-react"
+import { Sparkles, CheckCircle2, Upload, MapPin, Loader2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 const inputCls = "w-full bg-white/70 backdrop-blur-sm border border-gray-200 rounded-lg px-4 py-3.5 text-sm outline-none focus:border-[#e8621a] focus:ring-4 focus:ring-[#e8621a]/10 transition-all text-gray-700 placeholder-gray-400 font-medium shadow-sm"
@@ -63,6 +63,7 @@ const Register = () => {
     traditionalDress: "", audioClarity: "", mediaPermission: "",
     alternateNumber: "", emailId: "", dob: "", gender: "",
     currentAddress: "", permanentAddress: "", pincode: "",
+    latitude: 0, longitude: 0, mapAddress: "",
     aadharNumber: "", panCard: "", trainingGurukul: "",
     basicPujaCharges: "", akhandPathCharges: "", perDayCharges: "", travelCharges: "",
     mantraLevel: "", timeDiscipline: "", dressCode: "", eventHandling: "",
@@ -75,6 +76,105 @@ const Register = () => {
   const [loading, setLoading] = useState(false)
   const [apiError, setApiError] = useState("")
   const [stepError, setStepError] = useState("")
+  const [detectingLocation, setDetectingLocation] = useState(false)
+  const [locationSuccess, setLocationSuccess] = useState("")
+
+  const fetchCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setStepError("Geolocation is not supported by your browser.")
+      return
+    }
+
+    setDetectingLocation(true)
+    setStepError("")
+    setLocationSuccess("")
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords
+        try {
+          const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY
+          let fullAddress = ""
+          let city = ""
+          let state = ""
+          let district = ""
+          let pincode = ""
+
+          // Method 1: Try Google Maps Geocoding if API key exists
+          if (apiKey) {
+            try {
+              const res = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${apiKey}`)
+              const data = await res.json()
+              if (data.status === "OK" && data.results && data.results.length > 0) {
+                const result = data.results[0]
+                fullAddress = result.formatted_address || ""
+
+                result.address_components?.forEach((comp) => {
+                  const types = comp.types || []
+                  if (types.includes("locality")) city = comp.long_name
+                  else if (types.includes("administrative_area_level_2")) district = comp.long_name
+                  else if (types.includes("administrative_area_level_1")) state = comp.long_name
+                  else if (types.includes("postal_code")) pincode = comp.long_name
+                })
+              }
+            } catch (_) {}
+          }
+
+          // Method 2: OpenStreetMap Reverse Geocoding fallback
+          if (!fullAddress || !city) {
+            try {
+              const osmRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`)
+              const osmData = await osmRes.json()
+              if (osmData && osmData.address) {
+                const addr = osmData.address
+                fullAddress = fullAddress || osmData.display_name || ""
+                city = city || addr.city || addr.town || addr.village || addr.suburb || addr.county || ""
+                district = district || addr.state_district || addr.county || addr.city_district || ""
+                state = state || addr.state || ""
+                pincode = pincode || addr.postcode || ""
+              }
+            } catch (_) {}
+          }
+
+          setFormData((prev) => ({
+            ...prev,
+            latitude,
+            longitude,
+            mapAddress: fullAddress || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`,
+            currentAddress: fullAddress || prev.currentAddress,
+            city: city || prev.city,
+            state: state || prev.state,
+            district: district || city || prev.district,
+            pincode: pincode || prev.pincode,
+          }))
+
+          setLocationSuccess(
+            fullAddress 
+              ? `पता सफलतापूर्वक प्राप्त: ${fullAddress}`
+              : `स्थान प्राप्त: ${city ? city + ", " : ""}${state ? state : "Location detected"}`
+          )
+        } catch (err) {
+          console.error("Geocoding error:", err)
+          setFormData((prev) => ({
+            ...prev,
+            latitude,
+            longitude,
+          }))
+          setLocationSuccess("Location detect ho gaya hai.")
+        } finally {
+          setDetectingLocation(false)
+        }
+      },
+      (error) => {
+        setDetectingLocation(false)
+        let msg = "Location access denied. Kripya browser me location permission allow karein."
+        if (error.code === 2) msg = "Location information unavailable."
+        else if (error.code === 3) msg = "Location request timed out."
+        setStepError(msg)
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    )
+  }
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target
@@ -102,7 +202,7 @@ const Register = () => {
     if (s === 1) {
       const points = [
         ['fullName', '1. Full Name'], ['mobileNumber', '2. Mobile Number'],
-        ['state', '3. State'], ['city', 'City'], ['district', 'District'],
+        ['currentAddress', 'Full Address (पूरा पता)'],
         ['experience', '4. Experience'], ['idProof', '7. ID Proof'],
         ['profilePhoto', '8. Photo Upload'], ['serviceArea', '9. Service Area'],
         ['samagriArrangement', '10. Samagri Arrangement'],
@@ -269,9 +369,60 @@ const Register = () => {
                       <div className="group"><label className={labelCls}>{t("register.points.name")}<RequiredStar /></label><input required name="fullName" value={formData.fullName} onChange={handleInputChange} className={inputCls} placeholder="Name" /></div>
                       <div className="group"><label className={labelCls}>{t("register.points.mobile")}<RequiredStar /></label><input required name="mobileNumber" value={formData.mobileNumber} onChange={handleInputChange} className={inputCls} placeholder="10 Digit" /></div>
                       <div className="group"><label className={labelCls}>{t("register.points.whatsapp")}</label><input name="whatsappNumber" value={formData.whatsappNumber} onChange={handleInputChange} className={inputCls} placeholder="Optional" /></div>
-                      <div className="group"><label className={labelCls}>{t("register.points.state")}<RequiredStar /></label><input required name="state" value={formData.state} onChange={handleInputChange} className={inputCls} /></div>
-                      <div className="group"><label className={labelCls}>{t("register.points.city")}<RequiredStar /></label><input required name="city" value={formData.city} onChange={handleInputChange} className={inputCls} /></div>
-                      <div className="group"><label className={labelCls}>{t("register.points.district")}<RequiredStar /></label><input required name="district" value={formData.district} onChange={handleInputChange} className={inputCls} /></div>
+                      {/* 📍 Use Current Location Button & Auto-Fill Section */}
+                      <div className="md:col-span-2 bg-gradient-to-r from-orange-50/80 via-white to-orange-50/80 p-5 rounded-2xl border border-orange-200/70 shadow-sm">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-[#e8621a]/10 text-[#e8621a] flex items-center justify-center shrink-0">
+                              <MapPin size={22} />
+                            </div>
+                            <div>
+                              <h4 className="text-sm font-bold text-gray-800">Use Current Location (GPS)</h4>
+                              <p className="text-xs text-gray-500">Ek click me apna Full Address auto-fetch karein</p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={fetchCurrentLocation}
+                            disabled={detectingLocation}
+                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#e8621a] hover:bg-[#d45514] text-white px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-[#e8621a]/20 disabled:opacity-60 cursor-pointer"
+                          >
+                            {detectingLocation ? (
+                              <>
+                                <Loader2 size={16} className="animate-spin" />
+                                Detecting Location...
+                              </>
+                            ) : (
+                              <>
+                                <MapPin size={16} />
+                                Detect Location
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        {locationSuccess && (
+                          <div className="mt-3 bg-green-50 text-green-700 p-2.5 rounded-lg text-xs font-bold flex items-center gap-2 border border-green-200 animate-in fade-in duration-300">
+                            <CheckCircle2 size={16} className="text-green-600 shrink-0" />
+                            <span>{locationSuccess}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="md:col-span-2 group">
+                        <label className={labelCls}>
+                          Full Address (पूरा पता)<RequiredStar />
+                          {formData.currentAddress && <span className="ml-2 text-[10px] text-green-600 font-bold bg-green-100/70 px-2.5 py-0.5 rounded-full">✓ Auto-filled</span>}
+                        </label>
+                        <input
+                          required
+                          name="currentAddress"
+                          value={formData.currentAddress}
+                          onChange={handleInputChange}
+                          className={`${inputCls} ${formData.currentAddress ? 'border-[#e8621a] ring-2 ring-[#e8621a]/20 bg-orange-50/20' : ''}`}
+                          placeholder="B-36, near Power House Chauraha, Sector O, Aliganj, Lucknow, Uttar Pradesh 226021, India"
+                        />
+                      </div>
                       <div className="group"><label className={labelCls}>{t("register.dob")}<RequiredStar /></label><input required name="dob" type="date" value={formData.dob} onChange={handleInputChange} className={inputCls} /></div>
                       <div className="group"><label className={labelCls}>{t("register.gender")}<RequiredStar /></label><select required name="gender" value={formData.gender} onChange={handleInputChange} className={inputCls}><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
                       <div className="group"><label className={labelCls}>{t("register.points.experience")}<RequiredStar /></label>

@@ -3,7 +3,7 @@ import { useState, useEffect } from "react"
 import { FiClock, FiUsers, FiChevronDown, FiX, FiCheck } from "react-icons/fi"
 import { FaCheckCircle } from "react-icons/fa"
 import {
-  
+
   Sparkles, ShieldCheck, Zap, Video, Loader2
 } from "lucide-react"
 import VideoModal, { VideoThumbnail } from "../../components/ui/VideoModal"
@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next"
 
 import AppDownloadModal from "../../components/ui/AppDownloadModal"
 
-const BACKEND_URL = import.meta.env.PROD 
+const BACKEND_URL = import.meta.env.PROD
   ? "https://api.pujapathsanskar.com" 
   : import.meta.env.VITE_API_BASE_URL?.replace("/api", "") || ""
 
@@ -194,7 +194,11 @@ const PujaCard = ({ puja }) => {
     ? puja.whatIsIncluded.split(",").map(s => s.trim()).filter(Boolean)
     : []
 
-  const imageUrl = puja.image ? `${BACKEND_URL}/${puja.image.replace(/\\/g, "/")}` : null
+  const imageUrl = puja.image
+    ? (puja.image.startsWith("http")
+        ? puja.image
+        : `${BACKEND_URL}/${puja.image.replace(/\\/g, "/").replace(/^\/+/, "")}`)
+    : null
 
   return (
     <>
@@ -205,6 +209,7 @@ const PujaCard = ({ puja }) => {
             <img
               src={imageUrl}
               alt={puja.pujaName}
+              onError={(e) => { e.currentTarget.style.display = 'none'; }}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
           </div>
@@ -310,10 +315,10 @@ const Pujas = () => {
   const [activeVideo, setActiveVideo] = useState(null)
   const [pujas, setPujas] = useState([])
   const [pujaTypes, setPujaTypes] = useState([])
-  
+
   const queryParams = new URLSearchParams(location.search)
   const urlSearchQuery = queryParams.get("search") || ""
-  
+
   const [selectedType, setSelectedType] = useState("All Categories")
   const [pujaLoading, setPujaLoading] = useState(true)
   const [pujaError, setPujaError] = useState("")
@@ -321,18 +326,28 @@ const Pujas = () => {
 
   useEffect(() => {
     const fetchData = async () => {
+      setPujaLoading(true)
+      setPujaError("")
       try {
-        const [pujaRes, typeRes] = await Promise.all([
+        const [pujaResult, typeResult] = await Promise.allSettled([
           api.get("/pujas"),
           api.get("/puja-types")
         ])
-        
-        const pData = pujaRes.data
-        setPujas(Array.isArray(pData) ? pData : pData?.pujas || pData?.data || [])
-        
-        const tData = typeRes.data
-        setPujaTypes(Array.isArray(tData) ? tData : [])
+
+        if (pujaResult.status === "fulfilled") {
+          const pData = pujaResult.value.data
+          setPujas(Array.isArray(pData) ? pData : pData?.pujas || pData?.data || [])
+        } else {
+          console.error("Puja fetch error:", pujaResult.reason)
+          setPujaError(t("pujas.error_loading", { defaultValue: "Failed to load pujas. Please refresh." }))
+        }
+
+        if (typeResult.status === "fulfilled") {
+          const tData = typeResult.value.data
+          setPujaTypes(Array.isArray(tData) ? tData : tData?.types || tData?.data || [])
+        }
       } catch (err) {
+        console.error("Fetch error:", err)
         setPujaError(t("pujas.error_loading", { defaultValue: "Failed to load data. Please refresh." }))
       } finally {
         setPujaLoading(false)
@@ -342,20 +357,20 @@ const Pujas = () => {
   }, [])
 
   const filteredPujas = pujas.filter(p => {
-    if (selectedType !== "All Categories" && selectedType !== t("pujas.all_categories")) {
-      if (p.pujaType !== selectedType) return false
+    if (selectedType && selectedType !== "All Categories" && selectedType !== t("pujas.all_categories")) {
+      if (p.pujaType && p.pujaType.toLowerCase() !== selectedType.toLowerCase()) return false
     }
     if (urlSearchQuery) {
       const q = urlSearchQuery.toLowerCase().trim()
-      const fields = [p.pujaName, p.pujaType, p.description, p.whatIsIncluded].join(" ").toLowerCase()
-      if (!q.split(/\\s+/).every(word => fields.includes(word))) return false
+      const fields = [p.pujaName, p.pujaType, p.description, p.whatIsIncluded].filter(Boolean).join(" ").toLowerCase()
+      if (!q.split(/\s+/).every(word => fields.includes(word))) return false
     }
     return true
   })
 
   return (
     <div className="bg-[#fffcf9] min-h-screen w-full overflow-x-hidden pt-20">
-      
+
       {/* ─── Hero Header ─── */}
       <section className="relative overflow-hidden py-16 md:py-24 border-b border-orange-50">
         {/* Background Image with Light Overlay */}
@@ -366,7 +381,7 @@ const Pujas = () => {
 
         {/* Dot pattern overlay */}
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: "radial-gradient(circle at 25% 25%, #e8621a 1px, transparent 1px), radial-gradient(circle at 75% 75%, #e8621a 1px, transparent 1px)", backgroundSize: "40px 40px" }}></div>
-        
+
         {/* OM watermark */}
         <div className="absolute inset-0 flex items-center justify-end pr-16 opacity-[0.04] select-none pointer-events-none">
           <span className="text-[18rem] font-black text-[#e8621a] leading-none">ॐ</span>
@@ -412,11 +427,11 @@ const Pujas = () => {
         <div className="absolute inset-0 bg-[#e8621a]/5 pointer-events-none" style={{ backgroundImage: 'linear-gradient(45deg, rgba(242,141,88,0.05) 25%, transparent 25%, transparent 75%, rgba(242,141,88,0.05) 75%, rgba(242,141,88,0.05)), linear-gradient(45deg, rgba(242,141,88,0.05) 25%, transparent 25%, transparent 75%, rgba(242,141,88,0.05) 75%, rgba(242,141,88,0.05))', backgroundSize: '20px 20px', backgroundPosition: '0 0, 10px 10px' }}></div>
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="flex items-center gap-2 mb-6">
-            <Video size={20} className="text-[#e8621a]"/>
+            <Video size={20} className="text-[#e8621a]" />
             <h2 className="text-2xl font-black text-gray-800 tracking-tight">{t("pujas.watch_real")} <span className="text-[#e8621a]">{t("pujas.pujas")}</span></h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <VideoThumbnail 
+            <VideoThumbnail
               image="/shadi.png"
               title="Traditional Vivah Puja Highlights"
               duration="1:20"
@@ -426,7 +441,7 @@ const Pujas = () => {
                 src: "/puja.mp4"
               })}
             />
-            <VideoThumbnail 
+            <VideoThumbnail
               image="/hawan.png"
               title="Vastu Shanti & Griha Pravesh"
               duration="2:15"
@@ -453,7 +468,7 @@ const Pujas = () => {
           </div>
           <div className="flex items-center gap-3 bg-white border border-gray-200 rounded-2xl px-4 py-2.5 shadow-sm">
             <span className="text-xs font-black text-gray-400 uppercase tracking-wider">Sort:</span>
-            <select 
+            <select
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
               className="bg-transparent border-none text-sm text-gray-700 font-bold outline-none cursor-pointer"
@@ -515,7 +530,7 @@ const Pujas = () => {
             <h2 className="text-3xl md:text-4xl font-black text-gray-800">{t("pujas.performed_title")}</h2>
             <p className="text-gray-500 text-sm mt-3 font-medium">{t("pujas.performed_desc")}</p>
           </div>
-          
+
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-5">
             {[
               { step: "01", title: "Sankalp", desc: "Taking a vow and stating the purpose of the puja" },
@@ -544,7 +559,7 @@ const Pujas = () => {
           <p className="text-gray-500 mb-10 text-lg font-medium">{t("pujas.cant_find_desc")}</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <button onClick={() => navigate('/contact')} className="bg-gradient-to-r from-[#e8621a] to-[#f5a020] text-white font-black px-10 py-4 rounded-2xl hover:shadow-[0_8px_30px_rgba(242,141,88,0.3)] hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center gap-2 text-sm uppercase tracking-wider">
-               {t("pujas.contact_support")}
+              {t("pujas.contact_support")}
             </button>
             <button onClick={() => navigate('/pandits')} className="bg-white border-2 border-gray-200 text-gray-700 font-black px-10 py-4 rounded-2xl hover:border-[#e8621a] hover:text-[#e8621a] transition-all duration-300 flex items-center justify-center gap-2 text-sm uppercase tracking-wider">
               {t("navbar.find_pandit")}
@@ -555,7 +570,7 @@ const Pujas = () => {
 
       {/* Video Modal */}
       {activeVideo && (
-        <VideoModal 
+        <VideoModal
           title={activeVideo.title}
           subtitle={activeVideo.subtitle}
           videoSrc={activeVideo.src}

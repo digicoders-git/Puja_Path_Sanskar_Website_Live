@@ -2,7 +2,7 @@ import { Link } from "react-router-dom"
 import { FiMail, FiPhone, FiClock, FiMapPin, FiArrowRight } from "react-icons/fi"
 import { FaFacebookF, FaInstagram, FaYoutube, FaWhatsapp, FaGooglePlay, FaApple } from "react-icons/fa"
 import { Heart } from "lucide-react"
-import logoImg from "../../assets/img.jpeg"
+import logoImg from "../../assets/logo.png"
 import { useTranslation } from "react-i18next"
 
 const Footer = () => {

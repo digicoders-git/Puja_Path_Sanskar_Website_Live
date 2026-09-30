@@ -5,9 +5,21 @@ import { FaStar, FaGraduationCap } from "react-icons/fa"
 import AppDownloadModal from "./AppDownloadModal"
 import VideoModal from "./VideoModal"
 
-const BACKEND_URL = import.meta.env.PROD 
+const BACKEND_URL = import.meta.env.PROD
   ? "https://api.pujapathsanskar.com" 
   : import.meta.env.VITE_API_BASE_URL?.replace("/api", "") || ""
+
+const formatMediaUrl = (url) => {
+  if (!url) return ""
+  let clean = url.replace(/\\/g, "/")
+  clean = clean.replace(/^http:\/\/(192\.168\.\d+\.\d+|localhost|127\.0\.0\.1):5000/, "https://api.pujapathsanskar.com")
+  if (clean.startsWith("http://") || clean.startsWith("https://")) {
+    return clean
+  }
+  const prefix = BACKEND_URL ? (BACKEND_URL.endsWith("/") ? BACKEND_URL.slice(0, -1) : BACKEND_URL) : ""
+  const path = clean.startsWith("/") ? clean : `/${clean}`
+  return `${prefix}${path}`
+}
 
 const PanditCard = ({ pandit }) => {
   const [showBooking, setShowBooking] = useState(false)
@@ -17,30 +29,30 @@ const PanditCard = ({ pandit }) => {
   const { t } = useTranslation()
 
   // API fields mapping
-  const name        = pandit.fullName || "Pandit Ji"
-  const city        = pandit.city || "India"
-  const experience  = pandit.experience || "0"
+  const name = pandit.fullName || "Pandit Ji"
+  const city = pandit.city || "India"
+  const experience = pandit.experience || "0"
   const specialization = pandit.specializations?.[0] || "Vedic Pandit"
-  
-  const available   = pandit.isActive !== false
-  const about       = pandit.experience
+
+  const available = pandit.isActive !== false
+  const about = pandit.experience
     ? t("pandits.about_desc", { exp: pandit.experience, spec: specialization, defaultValue: `Experienced Pandit with ${pandit.experience} of practice. Specializes in ${specialization}.` })
     : ""
 
   const profilePhotoUrl = pandit.profilePhoto
-    ? `${BACKEND_URL}/${pandit.profilePhoto.replace(/\\/g, "/")}`
+    ? formatMediaUrl(pandit.profilePhoto)
     : "/images/pandit_intro_thumb.png"
 
-  const videoSrc = pandit.introVideo ? `${BACKEND_URL}/${pandit.introVideo.replace(/\\/g, "/")}` : null
+  const videoSrc = pandit.introVideo ? formatMediaUrl(pandit.introVideo) : null
 
   // Extra skills badges
   const skills = [
     pandit.bhajanKirtan && "Bhajan/Kirtan",
-    pandit.astrology    && "Astrology",
-    pandit.vastu        && "Vastu",
-    pandit.havan        && "Havan",
-    pandit.corporateExperience  && "Corporate",
-    pandit.onlinePujaSupport    && "Online Puja",
+    pandit.astrology && "Astrology",
+    pandit.vastu && "Vastu",
+    pandit.havan && "Havan",
+    pandit.corporateExperience && "Corporate",
+    pandit.onlinePujaSupport && "Online Puja",
   ].filter(Boolean)
 
   return (
@@ -103,68 +115,68 @@ const PanditCard = ({ pandit }) => {
 
         {/* Expandable Section */}
         <div className={`grid transition-all duration-500 ease-in-out ${showDetail ? "grid-rows-[1fr] opacity-100 mt-2" : "grid-rows-[0fr] opacity-0"}`}>
-           <div className="overflow-hidden space-y-6">
-              {/* Profile Details */}
-              <div className="grid grid-cols-2 gap-3">
-                  {[
-                    { label: "Language", val: pandit.languages?.join(", ") || "Hindi", icon: <FiVideo className="text-[#f5a020]"/> },
-                    { label: "Availability", val: pandit.travelAvailability || "Local", icon: <FiMapPin className="text-blue-400"/> },
-                    { label: "Arrangement", val: pandit.samagriArrangement === "Yes" ? "Samagri Incl." : "No Samagri", icon: <FaStar className="text-yellow-500"/> },
-                    { label: "Quality", val: pandit.mantraClarity || "Clear", icon: <FaStar className="text-[#e8621a]"/> },
-                  ].map(s => (
-                    <div key={s.label} className="bg-white/60 p-3 rounded-xl border border-gray-100">
-                       <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{s.label}</p>
-                       <p className="text-xs font-black text-gray-700 mt-0.5 truncate">{s.val}</p>
+          <div className="overflow-hidden space-y-6">
+            {/* Profile Details */}
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: "Language", val: pandit.languages?.join(", ") || "Hindi", icon: <FiVideo className="text-[#f5a020]" /> },
+                { label: "Availability", val: pandit.travelAvailability || "Local", icon: <FiMapPin className="text-blue-400" /> },
+                { label: "Arrangement", val: pandit.samagriArrangement === "Yes" ? "Samagri Incl." : "No Samagri", icon: <FaStar className="text-yellow-500" /> },
+                { label: "Quality", val: pandit.mantraClarity || "Clear", icon: <FaStar className="text-[#e8621a]" /> },
+              ].map(s => (
+                <div key={s.label} className="bg-white/60 p-3 rounded-xl border border-gray-100">
+                  <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{s.label}</p>
+                  <p className="text-xs font-black text-gray-700 mt-0.5 truncate">{s.val}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Bio */}
+            <div>
+              <div className="text-[10px] font-black text-[#e8621a] uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
+                <div className="w-4 h-[2px] bg-[#e8621a]" /> Bio
+              </div>
+              <p className="text-xs text-gray-600 leading-relaxed font-medium bg-white/50 p-4 rounded-2xl border border-[#e8621a]/5 italic">
+                "{pandit.description || "Experienced Pandit providing Vedic services with full devotion and tradition."}"
+              </p>
+            </div>
+
+            {/* Skills */}
+            <div className="space-y-3">
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Specialties & Skills</p>
+              <div className="flex flex-wrap gap-1.5">
+                {skills.map(s => (
+                  <span key={s} className="px-3 py-1 rounded-lg bg-white border border-gray-200 text-[10px] font-bold text-gray-600">{s}</span>
+                ))}
+                {pandit.specializations?.map(s => (
+                  <span key={s} className="px-3 py-1 rounded-lg bg-[#e8621a]/5 border border-[#e8621a]/10 text-[10px] font-bold text-[#e8621a]">{s}</span>
+                ))}
+              </div>
+            </div>
+
+
+            {/* Gallery */}
+            {(pandit.pujaPhotos?.length > 0 || pandit.pujaVideoClips?.length > 0) && (
+              <div className="space-y-3">
+                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Recent Ceremonies</p>
+                <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+                  {pandit.pujaPhotos?.map((img, i) => (
+                    <div key={i} className="w-20 h-20 rounded-xl overflow-hidden border border-gray-100 shrink-0">
+                      <img src={formatMediaUrl(img)} className="w-full h-full object-cover" />
                     </div>
                   ))}
-              </div>
-
-              {/* Bio */}
-              <div>
-                 <p className="text-[10px] font-black text-[#e8621a] uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
-                   <div className="w-4 h-[2px] bg-[#e8621a]" /> Bio
-                 </p>
-                 <p className="text-xs text-gray-600 leading-relaxed font-medium bg-white/50 p-4 rounded-2xl border border-[#e8621a]/5 italic">
-                    "{pandit.description || "Experienced Pandit providing Vedic services with full devotion and tradition."}"
-                 </p>
-              </div>
-
-              {/* Skills */}
-              <div className="space-y-3">
-                 <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Specialties & Skills</p>
-                 <div className="flex flex-wrap gap-1.5">
-                    {skills.map(s => (
-                      <span key={s} className="px-3 py-1 rounded-lg bg-white border border-gray-200 text-[10px] font-bold text-gray-600">{s}</span>
-                    ))}
-                    {pandit.specializations?.map(s => (
-                      <span key={s} className="px-3 py-1 rounded-lg bg-[#e8621a]/5 border border-[#e8621a]/10 text-[10px] font-bold text-[#e8621a]">{s}</span>
-                    ))}
-                 </div>
-              </div>
-
-
-              {/* Gallery */}
-              {(pandit.pujaPhotos?.length > 0 || pandit.pujaVideoClips?.length > 0) && (
-                <div className="space-y-3">
-                   <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Recent Ceremonies</p>
-                   <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
-                      {pandit.pujaPhotos?.map((img, i) => (
-                        <div key={i} className="w-20 h-20 rounded-xl overflow-hidden border border-gray-100 shrink-0">
-                           <img src={`${BACKEND_URL}/${img.replace(/\\/g, "/")}`} className="w-full h-full object-cover" />
-                        </div>
-                      ))}
-                      {pandit.pujaVideoClips?.map((vid, i) => (
-                        <div key={i} className="w-20 h-20 rounded-xl overflow-hidden border border-gray-100 shrink-0 relative cursor-pointer" onClick={() => { setActiveVid(`${BACKEND_URL}/${vid.replace(/\\/g, "/")}`); setShowVideo(true); }}>
-                           <video src={`${BACKEND_URL}/${vid.replace(/\\/g, "/")}`} className="w-full h-full object-cover" />
-                           <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-                              <FiPlay className="text-white fill-white" size={12} />
-                           </div>
-                        </div>
-                      ))}
-                   </div>
+                  {pandit.pujaVideoClips?.map((vid, i) => (
+                    <div key={i} className="w-20 h-20 rounded-xl overflow-hidden border border-gray-100 shrink-0 relative cursor-pointer" onClick={() => { setActiveVid(formatMediaUrl(vid)); setShowVideo(true); }}>
+                      <video src={formatMediaUrl(vid)} className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                        <FiPlay className="text-white fill-white" size={12} />
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              )}
-           </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Action Row */}
@@ -176,15 +188,14 @@ const PanditCard = ({ pandit }) => {
             {showDetail ? t("pujas.less_info", { defaultValue: "Show Less" }) : t("pujas.more_info", { defaultValue: "View Detail" })}
             <span className={`transition-transform duration-300 ${showDetail ? "rotate-180" : ""}`}>▼</span>
           </button>
-          
+
           <button
             onClick={() => setShowBooking(true)}
             disabled={!available}
-            className={`text-xs px-8 py-2.5 rounded-xl font-black transition-all duration-300 shadow-sm ${
-              available
+            className={`text-xs px-8 py-2.5 rounded-xl font-black transition-all duration-300 shadow-sm ${available
                 ? "bg-gradient-to-r from-[#e8621a] to-[#f5a020] text-white hover:shadow-lg hover:-translate-y-0.5 active:scale-95"
                 : "bg-gray-100 text-gray-400 cursor-not-allowed border border-transparent"
-            }`}
+              }`}
           >
             {available ? t("home.book_now") : t("common.unavailable", { defaultValue: "Unavailable" })}
           </button>

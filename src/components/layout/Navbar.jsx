@@ -5,7 +5,23 @@ import { MapPin, Search, X, ChevronDown, Sparkles } from "lucide-react"
 import { useLogin } from "../../context/LoginContext"
 import { useGooglePlacesAutocomplete } from "../../hooks/useGooglePlacesAutocomplete"
 import api from "../../api/axiosInstance"
-import logoImg from "../../assets/img.jpeg"
+import logoImg from "../../assets/logo.png"
+
+const BACKEND_URL = import.meta.env.PROD
+  ? "https://api.pujapathsanskar.com"
+  : import.meta.env.VITE_API_BASE_URL?.replace("/api", "") || ""
+
+const formatMediaUrl = (url) => {
+  if (!url) return ""
+  let clean = url.replace(/\\/g, "/")
+  clean = clean.replace(/^http:\/\/(192\.168\.\d+\.\d+|localhost|127\.0\.0\.1):5000/, "https://api.pujapathsanskar.com")
+  if (clean.startsWith("http://") || clean.startsWith("https://")) {
+    return clean
+  }
+  const prefix = BACKEND_URL ? (BACKEND_URL.endsWith("/") ? BACKEND_URL.slice(0, -1) : BACKEND_URL) : ""
+  const path = clean.startsWith("/") ? clean : `/${clean}`
+  return `${prefix}${path}`
+}
 
 const Navbar = ({ navRef }) => {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -65,7 +81,7 @@ const Navbar = ({ navRef }) => {
     document.addEventListener("mousedown", handler)
     return () => document.removeEventListener("mousedown", handler)
   }, [])
-  
+
   useEffect(() => {
     if (!searchQuery.trim()) {
       setSearchResults({ pujas: [], pandits: [] })
@@ -80,10 +96,10 @@ const Navbar = ({ navRef }) => {
           api.get("/pujas"),
           api.get("/pandits/search", { params: { city: searchCity && searchCity !== "All Cities" ? searchCity : undefined } })
         ])
-        
+
         const pData = pujaRes.data
         const allPujas = Array.isArray(pData) ? pData : pData?.pujas || pData?.data || []
-        
+
         const q = searchQuery.toLowerCase().trim()
         const matchedPujas = allPujas.filter(p => {
           const fields = [p.pujaName, p.pujaType, p.description, p.whatIsIncluded].join(" ").toLowerCase()
@@ -129,34 +145,34 @@ const Navbar = ({ navRef }) => {
 
   const handleSearch = (e) => {
     e.preventDefault()
-    
+
     const params = new URLSearchParams()
     if (searchQuery.trim()) params.set("search", searchQuery.trim())
     if (searchCity && searchCity !== "All Cities") params.set("city", searchCity)
 
     if (!searchQuery.trim()) {
-       if (location.pathname === "/pujas") {
-          navigate(`/pujas?${params.toString()}`)
-       } else if (location.pathname === "/pandits") {
-          navigate(`/pandits?${params.toString()}`)
-       } else {
-          navigate(`/pandits?${params.toString()}`)
-       }
-       setMenuOpen(false)
-       setShowSearchResults(false)
-       return
+      if (location.pathname === "/pujas") {
+        navigate(`/pujas?${params.toString()}`)
+      } else if (location.pathname === "/pandits") {
+        navigate(`/pandits?${params.toString()}`)
+      } else {
+        navigate(`/pandits?${params.toString()}`)
+      }
+      setMenuOpen(false)
+      setShowSearchResults(false)
+      return
     }
 
     if (searchResults.pujas.length > 0 && searchResults.pandits.length === 0) {
-       navigate(`/pujas?${params.toString()}`)
+      navigate(`/pujas?${params.toString()}`)
     } else if (searchResults.pandits.length > 0 && searchResults.pujas.length === 0) {
-       navigate(`/pandits?${params.toString()}`)
+      navigate(`/pandits?${params.toString()}`)
     } else {
-       if (location.pathname === "/pujas") {
-          navigate(`/pujas?${params.toString()}`)
-       } else {
-          navigate(`/pandits?${params.toString()}`)
-       }
+      if (location.pathname === "/pujas") {
+        navigate(`/pujas?${params.toString()}`)
+      } else {
+        navigate(`/pandits?${params.toString()}`)
+      }
     }
     setMenuOpen(false)
     setShowSearchResults(false)
@@ -290,7 +306,7 @@ const Navbar = ({ navRef }) => {
                   className="w-full h-full bg-transparent outline-none px-3 pr-16 text-xs font-medium text-gray-700 placeholder-gray-400"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  onFocus={() => { if(searchQuery.trim()) setShowSearchResults(true) }}
+                  onFocus={() => { if (searchQuery.trim()) setShowSearchResults(true) }}
                 />
                 {searchQuery && (
                   <button type="button" onClick={() => { setSearchQuery(""); setShowSearchResults(false); }} className="absolute right-10 text-gray-400 hover:text-[#e8621a] transition-colors">
@@ -307,8 +323,8 @@ const Navbar = ({ navRef }) => {
                 <div className="absolute top-[calc(100%+8px)] left-0 right-0 bg-white rounded-xl shadow-[0_10px_40px_rgba(242,141,88,0.18)] border border-orange-100 py-3 z-[9999] max-h-[400px] overflow-y-auto">
                   {isSearching ? (
                     <div className="px-4 py-3 text-xs text-gray-500 font-medium flex items-center gap-2">
-                       <span className="w-3 h-3 rounded-full border-2 border-[#e8621a]/30 border-t-[#e8621a] animate-spin"></span>
-                       Searching...
+                      <span className="w-3 h-3 rounded-full border-2 border-[#e8621a]/30 border-t-[#e8621a] animate-spin"></span>
+                      Searching...
                     </div>
                   ) : (searchResults.pujas.length === 0 && searchResults.pandits.length === 0) ? (
                     <div className="px-4 py-3 text-xs text-gray-500 font-medium">No results found for "{searchQuery}"</div>
@@ -316,34 +332,34 @@ const Navbar = ({ navRef }) => {
                     <>
                       {searchResults.pujas.length > 0 && (
                         <div className="mb-2">
-                           <p className="px-4 py-1.5 text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50">Pujas</p>
-                           {searchResults.pujas.map(p => (
-                             <Link key={p._id} to={`/pujas?search=${encodeURIComponent(p.pujaName)}${searchCity && searchCity !== "All Cities" ? `&city=${encodeURIComponent(searchCity)}` : ''}`} onClick={() => { setShowSearchResults(false); setMenuOpen(false); }} className="px-4 py-2.5 hover:bg-orange-50 cursor-pointer flex items-center gap-3 transition-colors group/item">
-                               <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center shrink-0 text-[#e8621a]">
-                                 <Sparkles size={14} />
-                               </div>
-                               <div className="min-w-0 flex-1">
-                                 <p className="text-xs font-bold text-gray-700 group-hover/item:text-[#e8621a] transition-colors truncate">{p.pujaName}</p>
-                                 <p className="text-[10px] text-gray-400 font-medium truncate">{p.pujaType}</p>
-                               </div>
-                             </Link>
-                           ))}
+                          <p className="px-4 py-1.5 text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50">Pujas</p>
+                          {searchResults.pujas.map(p => (
+                            <Link key={p._id} to={`/pujas?search=${encodeURIComponent(p.pujaName)}${searchCity && searchCity !== "All Cities" ? `&city=${encodeURIComponent(searchCity)}` : ''}`} onClick={() => { setShowSearchResults(false); setMenuOpen(false); }} className="px-4 py-2.5 hover:bg-orange-50 cursor-pointer flex items-center gap-3 transition-colors group/item">
+                              <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center shrink-0 text-[#e8621a]">
+                                <Sparkles size={14} />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-bold text-gray-700 group-hover/item:text-[#e8621a] transition-colors truncate">{p.pujaName}</p>
+                                <p className="text-[10px] text-gray-400 font-medium truncate">{p.pujaType}</p>
+                              </div>
+                            </Link>
+                          ))}
                         </div>
                       )}
                       {searchResults.pandits.length > 0 && (
                         <div>
-                           <p className="px-4 py-1.5 text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50">Pandits</p>
-                           {searchResults.pandits.map(p => (
-                             <Link key={p._id} to={`/pandits?search=${encodeURIComponent(p.fullName)}${searchCity && searchCity !== "All Cities" ? `&city=${encodeURIComponent(searchCity)}` : ''}`} onClick={() => { setShowSearchResults(false); setMenuOpen(false); }} className="px-4 py-2.5 hover:bg-orange-50 cursor-pointer flex items-center gap-3 transition-colors group/item">
-                               <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0 text-blue-500 overflow-hidden">
-                                  {p.profilePhoto ? <img src={`${import.meta.env.PROD ? "https://api.pujapathsanskar.com" : (import.meta.env.VITE_API_BASE_URL?.replace('/api','') || "")}/${p.profilePhoto.replace(/\\/g, "/")}`} className="w-full h-full object-cover" /> : <FiUsers size={14} />}
-                               </div>
-                               <div className="min-w-0 flex-1">
-                                 <p className="text-xs font-bold text-gray-700 group-hover/item:text-[#e8621a] transition-colors truncate">{p.fullName}</p>
-                                 <p className="text-[10px] text-gray-400 font-medium truncate">{p.city || "All Cities"}</p>
-                               </div>
-                             </Link>
-                           ))}
+                          <p className="px-4 py-1.5 text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50">Pandits</p>
+                          {searchResults.pandits.map(p => (
+                            <Link key={p._id} to={`/pandits?search=${encodeURIComponent(p.fullName)}${searchCity && searchCity !== "All Cities" ? `&city=${encodeURIComponent(searchCity)}` : ''}`} onClick={() => { setShowSearchResults(false); setMenuOpen(false); }} className="px-4 py-2.5 hover:bg-orange-50 cursor-pointer flex items-center gap-3 transition-colors group/item">
+                              <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0 text-blue-500 overflow-hidden">
+                                {p.profilePhoto ? <img src={formatMediaUrl(p.profilePhoto)} className="w-full h-full object-cover" /> : <FiUsers size={14} />}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-bold text-gray-700 group-hover/item:text-[#e8621a] transition-colors truncate">{p.fullName}</p>
+                                <p className="text-[10px] text-gray-400 font-medium truncate">{p.city || "All Cities"}</p>
+                              </div>
+                            </Link>
+                          ))}
                         </div>
                       )}
                     </>
@@ -425,7 +441,7 @@ const Navbar = ({ navRef }) => {
                   className="w-full h-full bg-gray-50 border border-gray-100 rounded-xl pl-10 pr-20 text-xs font-medium text-gray-700 outline-none focus:border-[#e8621a] focus:ring-2 focus:ring-[#e8621a]/10 transition-all"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  onFocus={() => { if(searchQuery.trim()) setShowSearchResults(true) }}
+                  onFocus={() => { if (searchQuery.trim()) setShowSearchResults(true) }}
                 />
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                 {searchQuery && (
@@ -436,14 +452,14 @@ const Navbar = ({ navRef }) => {
                 <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 bg-[#e8621a] text-white p-1.5 rounded-lg">
                   <FiArrowRight size={14} />
                 </button>
-                
+
                 {/* Mobile Search Dropdown */}
                 {showSearchResults && (searchQuery.trim() !== "") && (
                   <div className="absolute top-[calc(100%+8px)] left-0 right-0 bg-white rounded-xl shadow-[0_10px_40px_rgba(242,141,88,0.18)] border border-orange-100 py-3 z-[9999] max-h-[300px] overflow-y-auto">
                     {isSearching ? (
                       <div className="px-4 py-3 text-xs text-gray-500 font-medium flex items-center gap-2">
-                         <span className="w-3 h-3 rounded-full border-2 border-[#e8621a]/30 border-t-[#e8621a] animate-spin"></span>
-                         Searching...
+                        <span className="w-3 h-3 rounded-full border-2 border-[#e8621a]/30 border-t-[#e8621a] animate-spin"></span>
+                        Searching...
                       </div>
                     ) : (searchResults.pujas.length === 0 && searchResults.pandits.length === 0) ? (
                       <div className="px-4 py-3 text-xs text-gray-500 font-medium">No results found for "{searchQuery}"</div>
@@ -451,34 +467,34 @@ const Navbar = ({ navRef }) => {
                       <>
                         {searchResults.pujas.length > 0 && (
                           <div className="mb-2">
-                             <p className="px-4 py-1.5 text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50">Pujas</p>
-                             {searchResults.pujas.map(p => (
-                               <Link key={p._id} to={`/pujas?search=${encodeURIComponent(p.pujaName)}${searchCity && searchCity !== "All Cities" ? `&city=${encodeURIComponent(searchCity)}` : ''}`} onClick={() => { setShowSearchResults(false); setMenuOpen(false); }} className="px-4 py-2.5 hover:bg-orange-50 cursor-pointer flex items-center gap-3 transition-colors group/item">
-                                 <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center shrink-0 text-[#e8621a]">
-                                   <Sparkles size={14} />
-                                 </div>
-                                 <div className="min-w-0 flex-1">
-                                   <p className="text-xs font-bold text-gray-700 group-hover/item:text-[#e8621a] transition-colors truncate">{p.pujaName}</p>
-                                   <p className="text-[10px] text-gray-400 font-medium truncate">{p.pujaType}</p>
-                                 </div>
-                               </Link>
-                             ))}
+                            <p className="px-4 py-1.5 text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50">Pujas</p>
+                            {searchResults.pujas.map(p => (
+                              <Link key={p._id} to={`/pujas?search=${encodeURIComponent(p.pujaName)}${searchCity && searchCity !== "All Cities" ? `&city=${encodeURIComponent(searchCity)}` : ''}`} onClick={() => { setShowSearchResults(false); setMenuOpen(false); }} className="px-4 py-2.5 hover:bg-orange-50 cursor-pointer flex items-center gap-3 transition-colors group/item">
+                                <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center shrink-0 text-[#e8621a]">
+                                  <Sparkles size={14} />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs font-bold text-gray-700 group-hover/item:text-[#e8621a] transition-colors truncate">{p.pujaName}</p>
+                                  <p className="text-[10px] text-gray-400 font-medium truncate">{p.pujaType}</p>
+                                </div>
+                              </Link>
+                            ))}
                           </div>
                         )}
                         {searchResults.pandits.length > 0 && (
                           <div>
-                             <p className="px-4 py-1.5 text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50">Pandits</p>
-                             {searchResults.pandits.map(p => (
-                               <Link key={p._id} to={`/pandits?search=${encodeURIComponent(p.fullName)}${searchCity && searchCity !== "All Cities" ? `&city=${encodeURIComponent(searchCity)}` : ''}`} onClick={() => { setShowSearchResults(false); setMenuOpen(false); }} className="px-4 py-2.5 hover:bg-orange-50 cursor-pointer flex items-center gap-3 transition-colors group/item">
-                                 <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0 text-blue-500 overflow-hidden">
-                                    {p.profilePhoto ? <img src={`${import.meta.env.PROD ? "https://api.pujapathsanskar.com" : (import.meta.env.VITE_API_BASE_URL?.replace('/api','') || "")}/${p.profilePhoto.replace(/\\/g, "/")}`} className="w-full h-full object-cover" /> : <FiUsers size={14} />}
-                                 </div>
-                                 <div className="min-w-0 flex-1">
-                                   <p className="text-xs font-bold text-gray-700 group-hover/item:text-[#e8621a] transition-colors truncate">{p.fullName}</p>
-                                   <p className="text-[10px] text-gray-400 font-medium truncate">{p.city || "All Cities"}</p>
-                                 </div>
-                               </Link>
-                             ))}
+                            <p className="px-4 py-1.5 text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50">Pandits</p>
+                            {searchResults.pandits.map(p => (
+                              <Link key={p._id} to={`/pandits?search=${encodeURIComponent(p.fullName)}${searchCity && searchCity !== "All Cities" ? `&city=${encodeURIComponent(searchCity)}` : ''}`} onClick={() => { setShowSearchResults(false); setMenuOpen(false); }} className="px-4 py-2.5 hover:bg-orange-50 cursor-pointer flex items-center gap-3 transition-colors group/item">
+                                <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0 text-blue-500 overflow-hidden">
+                                  {p.profilePhoto ? <img src={formatMediaUrl(p.profilePhoto)} className="w-full h-full object-cover" /> : <FiUsers size={14} />}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs font-bold text-gray-700 group-hover/item:text-[#e8621a] transition-colors truncate">{p.fullName}</p>
+                                  <p className="text-[10px] text-gray-400 font-medium truncate">{p.city || "All Cities"}</p>
+                                </div>
+                              </Link>
+                            ))}
                           </div>
                         )}
                       </>

@@ -16,7 +16,7 @@ import {
   Zap
 } from "lucide-react"
 
-import logoImg from "../../assets/img.jpeg"
+import logoImg from "../../assets/logo.png"
 
   // Data moved inside component to use translation
 
