@@ -154,7 +154,6 @@ const PanditCard = ({ pandit }) => {
               </div>
             </div>
 
-
             {/* Gallery */}
             {(pandit.pujaPhotos?.length > 0 || pandit.pujaVideoClips?.length > 0) && (
               <div className="space-y-3">
