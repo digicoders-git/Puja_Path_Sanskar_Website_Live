@@ -7,14 +7,12 @@ import { useGooglePlacesAutocomplete } from "../../hooks/useGooglePlacesAutocomp
 import api from "../../api/axiosInstance"
 import logoImg from "../../assets/logo.png"
 
-const BACKEND_URL = import.meta.env.PROD
-  ? "https://api.pujapathsanskar.com"
-  : import.meta.env.VITE_API_BASE_URL?.replace("/api", "") || ""
-
+const BACKEND_URL = (import.meta.env.VITE_API_BASE_URL || "https://api.pujapathsanskar.com/api").replace(/\/api\/?$/, "")
+ 
 const formatMediaUrl = (url) => {
   if (!url) return ""
   let clean = url.replace(/\\/g, "/")
-  clean = clean.replace(/^http:\/\/(192\.168\.\d+\.\d+|localhost|127\.0\.0\.1):5000/, "https://api.pujapathsanskar.com")
+  clean = clean.replace(/^http:\/\/(192\.168\.\d+\.\d+|localhost|127\.0\.0\.1):5000/, BACKEND_URL)
   if (clean.startsWith("http://") || clean.startsWith("https://")) {
     return clean
   }

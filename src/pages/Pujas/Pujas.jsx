@@ -12,9 +12,7 @@ import { useTranslation } from "react-i18next"
 
 import AppDownloadModal from "../../components/ui/AppDownloadModal"
 
-const BACKEND_URL = import.meta.env.PROD
-  ? "https://api.pujapathsanskar.com" 
-  : import.meta.env.VITE_API_BASE_URL?.replace("/api", "") || ""
+const BACKEND_URL = (import.meta.env.VITE_API_BASE_URL || "https://api.pujapathsanskar.com/api").replace(/\/api\/?$/, "")
 
 const getMediaUrl = (path) => {
   if (!path) return null
