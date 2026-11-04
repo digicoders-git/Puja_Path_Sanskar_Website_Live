@@ -1,5 +1,5 @@
 import { FiX, FiCheckCircle, FiShield, FiSmartphone } from "react-icons/fi"
-import { FaGooglePlay, FaApple } from "react-icons/fa"
+import { FaGooglePlay } from "react-icons/fa"
 import { Sparkles } from "lucide-react"
 
 /* ─── Tiny Phone Mockup ─────────────────────────── */
@@ -131,22 +131,20 @@ const AppDownloadModal = ({
             ))}
           </div>
 
-          {/* CTA Buttons */}
-          <div className="flex gap-2">
-            <button className="flex-1 bg-[#e8621a] text-white py-2.5 rounded-xl flex items-center justify-center gap-2 hover:bg-[#d4551a] transition hover:-translate-y-0.5 shadow-md shadow-[#e8621a]/20">
-              <FaGooglePlay size={14} />
+          {/* CTA Button */}
+          <div className="flex">
+            <a
+              href="https://play.google.com/store/apps/details?id=digi.coders.pujapathsanskar&hl=en_IN"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full bg-[#e8621a] text-white py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-[#d4551a] transition hover:-translate-y-0.5 shadow-md shadow-[#e8621a]/20"
+            >
+              <FaGooglePlay size={16} />
               <div className="text-left leading-tight">
-                <div className="text-[8px] text-white/70 uppercase tracking-wide font-semibold">Get it on</div>
+                <div className="text-[9px] text-white/80 uppercase tracking-wide font-semibold">Get it on</div>
                 <div className="text-xs font-black">Google Play</div>
               </div>
-            </button>
-            <button className="flex-1 bg-gray-900 text-white py-2.5 rounded-xl flex items-center justify-center gap-2 hover:bg-black transition hover:-translate-y-0.5 shadow-md shadow-gray-900/20">
-              <FaApple size={16} className="-mt-0.5" />
-              <div className="text-left leading-tight">
-                <div className="text-[8px] text-white/70 uppercase tracking-wide font-semibold">Download on</div>
-                <div className="text-xs font-black">App Store</div>
-              </div>
-            </button>
+            </a>
           </div>
 
           {/* Skip */}

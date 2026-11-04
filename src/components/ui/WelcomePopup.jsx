@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { FiX, FiArrowRight } from "react-icons/fi"
-import { FaGooglePlay, FaApple } from "react-icons/fa"
+import { FaGooglePlay } from "react-icons/fa"
 import { ShieldCheck, Zap, MapPin, Star, Gift, UserPlus } from "lucide-react"
 
 const WelcomePopup = () => {
@@ -122,23 +122,19 @@ const WelcomePopup = () => {
             ))}
           </div>
 
-          {/* App CTA buttons */}
-          <div className="flex gap-2">
-            <button className="flex-1 bg-[#e8621a] text-white py-2.5 rounded-xl flex items-center justify-center gap-2 hover:bg-[#d4551a] transition shadow-md">
-              <FaGooglePlay size={14} />
-              <div className="text-left leading-tight">
-                <div className="text-[8px] text-white/70 font-medium uppercase">Get it on</div>
-                <div className="text-[11px] font-black">Google Play</div>
-              </div>
-            </button>
-            <button className="flex-1 bg-gray-900 text-white py-2.5 rounded-xl flex items-center justify-center gap-2 hover:bg-black transition shadow-md">
-              <FaApple size={16} className="-mt-0.5" />
-              <div className="text-left leading-tight">
-                <div className="text-[8px] text-white/70 font-medium uppercase">Download on</div>
-                <div className="text-[11px] font-black">App Store</div>
-              </div>
-            </button>
-          </div>
+          {/* App CTA button */}
+          <a
+            href="https://play.google.com/store/apps/details?id=digi.coders.pujapathsanskar&hl=en_IN"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full bg-[#e8621a] text-white py-3 rounded-xl flex items-center justify-center gap-2.5 hover:bg-[#d4551a] transition shadow-md"
+          >
+            <FaGooglePlay size={18} />
+            <div className="text-left leading-tight">
+              <div className="text-[9px] text-white/80 font-medium uppercase tracking-wider">Get it on</div>
+              <div className="text-xs font-black">Google Play</div>
+            </div>
+          </a>
 
           {/* Skip */}
           <button onClick={handleClose} className="text-center text-[10px] text-gray-400 hover:text-gray-600 transition font-medium">

@@ -7,7 +7,7 @@ import PanditCard from "../../components/ui/PanditCard"
 import FilterSidebar from "../../components/ui/FilterSidebar"
 import VideoModal, { VideoThumbnail } from "../../components/ui/VideoModal"
 import AppDownloadModal from "../../components/ui/AppDownloadModal"
-import { FaGooglePlay, FaApple } from "react-icons/fa"
+import { FaGooglePlay } from "react-icons/fa"
 import {
   MapPin, Phone, ArrowRight, Calendar, 
   ShieldCheck, Star, MessageSquare, UserPlus, 
@@ -961,22 +961,20 @@ const Home = () => {
                 </div>
               </div>
 
-              {/* Store Buttons */}
+              {/* Store Button */}
               <div className="flex flex-col sm:flex-row gap-4">
-                <button className="group flex items-center gap-4 bg-gray-900 text-white px-6 py-4 rounded-2xl hover:shadow-[0_8px_30px_rgba(0,0,0,0.15)] hover:-translate-y-1 transition-all duration-300">
+                <a
+                  href="https://play.google.com/store/apps/details?id=digi.coders.pujapathsanskar&hl=en_IN"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center gap-4 bg-gray-900 text-white px-6 py-4 rounded-2xl hover:shadow-[0_8px_30px_rgba(0,0,0,0.15)] hover:-translate-y-1 transition-all duration-300"
+                >
                   <FaGooglePlay className="w-8 h-8 shrink-0 text-white transition-transform group-hover:scale-110" />
                   <div className="text-left">
                     <div className="text-[10px] text-gray-400 font-medium uppercase tracking-wider">Get it on</div>
                     <div className="text-base font-black leading-tight">Google Play</div>
                   </div>
-                </button>
-                <button className="group flex items-center gap-4 bg-white border border-gray-200 text-gray-800 px-6 py-4 rounded-2xl hover:shadow-[0_8px_30px_rgba(0,0,0,0.05)] hover:-translate-y-1 transition-all duration-300">
-                  <FaApple className="w-9 h-9 shrink-0 text-gray-800 transition-transform group-hover:scale-110" />
-                  <div className="text-left">
-                    <div className="text-[10px] text-gray-400 font-medium uppercase tracking-wider">Download on</div>
-                    <div className="text-base font-black leading-tight">App Store</div>
-                  </div>
-                </button>
+                </a>
               </div>
 
               {/* Social Proof */}
@@ -990,7 +988,7 @@ const Home = () => {
                 </div>
                 <div>
                   <p className="text-gray-800 font-bold text-sm">1 Lakh+ Downloads</p>
-                  <p className="text-gray-400 text-xs font-medium flex items-center gap-1"><Star size={11} className="text-[#e8621a] fill-[#e8621a]" /> 4.8 rating on both stores</p>
+                  <p className="text-gray-400 text-xs font-medium flex items-center gap-1"><Star size={11} className="text-[#e8621a] fill-[#e8621a]" /> 4.8 rating on Google Play</p>
                 </div>
               </div>
             </div>

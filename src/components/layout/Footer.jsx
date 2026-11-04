@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
 import { FiMail, FiPhone, FiClock, FiMapPin, FiArrowRight } from "react-icons/fi"
-import { FaFacebookF, FaInstagram, FaYoutube, FaWhatsapp, FaGooglePlay, FaApple } from "react-icons/fa"
+import { FaFacebookF, FaInstagram, FaYoutube, FaWhatsapp, FaGooglePlay } from "react-icons/fa"
 import { Heart } from "lucide-react"
 import logoImg from "../../assets/logo.png"
 import { useTranslation } from "react-i18next"
@@ -64,19 +64,17 @@ const Footer = () => {
           {/* App Download Buttons */}
           <div className="mt-5 flex flex-col gap-3">
             <p className="text-gray-400 font-black text-[10px] uppercase tracking-widest mb-[-4px]">{t("footer.download_app")}</p>
-            <div className="flex gap-3">
-              <a href="#" className="flex-1 flex items-center justify-center gap-2 bg-white border border-gray-100 hover:bg-[#e8621a] hover:border-[#e8621a] transition-all duration-300 rounded-xl py-2 px-3 group shadow-sm">
+            <div>
+              <a
+                href="https://play.google.com/store/apps/details?id=digi.coders.pujapathsanskar&hl=en_IN"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2.5 bg-white border border-gray-100 hover:bg-[#e8621a] hover:border-[#e8621a] transition-all duration-300 rounded-xl py-2.5 px-4 group shadow-sm max-w-[180px]"
+              >
                 <FaGooglePlay className="text-gray-400 text-lg group-hover:text-white transition-colors" />
                 <div className="flex flex-col items-start">
                   <span className="text-[7px] uppercase tracking-wider text-gray-400 group-hover:text-white/80 leading-none mb-0.5">Get it on</span>
                   <span className="text-[11px] font-bold text-gray-700 group-hover:text-white leading-none tracking-wide transition-colors">Google Play</span>
-                </div>
-              </a>
-              <a href="#" className="flex-1 flex items-center justify-center gap-2 bg-white border border-gray-100 hover:bg-black hover:border-black transition-all duration-300 rounded-xl py-2 px-3 group shadow-sm">
-                <FaApple className="text-gray-400 text-xl -mt-0.5 group-hover:text-white transition-colors" />
-                <div className="flex flex-col items-start">
-                  <span className="text-[7px] uppercase tracking-wider text-gray-400 group-hover:text-white/60 leading-none mb-0.5">Download on</span>
-                  <span className="text-[11px] font-bold text-gray-700 group-hover:text-white leading-none tracking-wide transition-colors">App Store</span>
                 </div>
               </a>
             </div>
