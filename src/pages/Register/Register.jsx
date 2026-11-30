@@ -1,11 +1,11 @@
-import { useState, useRef } from "react"
+import { useState, useRef, useEffect, useCallback } from "react"
 import { useNavigate } from "react-router-dom"
 import api from "../../api/axiosInstance"
 import regBg from "../../assets/registration_bg.png"
 import { FaUser } from "react-icons/fa"
 import { FiLock, FiGlobe, FiClock, FiShield } from "react-icons/fi"
 import { useLogin } from "../../context/LoginContext"
-import { Sparkles, CheckCircle2, Upload, MapPin, Loader2 } from "lucide-react"
+import { Sparkles, CheckCircle2, Upload, MapPin, Loader2, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 const inputCls = "w-full bg-white/70 backdrop-blur-sm border border-gray-200 rounded-lg px-4 py-3.5 text-sm outline-none focus:border-[#e8621a] focus:ring-4 focus:ring-[#e8621a]/10 transition-all text-gray-700 placeholder-gray-400 font-medium shadow-sm"
@@ -78,6 +78,187 @@ const Register = () => {
   const [stepError, setStepError] = useState("")
   const [detectingLocation, setDetectingLocation] = useState(false)
   const [locationSuccess, setLocationSuccess] = useState("")
+
+  // Location suggestions state
+  const [suggestions, setSuggestions] = useState([])
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false)
+  const debounceRef = useRef(null)
+  const suggestionsBoxRef = useRef(null)
+
+  // Close suggestions dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (suggestionsBoxRef.current && !suggestionsBoxRef.current.contains(e.target)) {
+        setShowSuggestions(false)
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [])
+
+  // Fetch location suggestions as user types
+  const fetchLocationSuggestions = useCallback(async (query) => {
+    if (!query || query.trim().length < 2) {
+      setSuggestions([])
+      setShowSuggestions(false)
+      return
+    }
+
+    setLoadingSuggestions(true)
+    const trimmed = query.trim()
+
+    try {
+      // 1. Try Google Maps Places Autocomplete if available on window
+      if (window.google?.maps?.places?.AutocompleteService) {
+        const service = new window.google.maps.places.AutocompleteService()
+        service.getPlacePredictions(
+          {
+            input: trimmed,
+            componentRestrictions: { country: "in" },
+          },
+          (predictions, status) => {
+            if (status === window.google.maps.places.PlacesServiceStatus.OK && predictions?.length > 0) {
+              setSuggestions(
+                predictions.map((p) => ({
+                  placeId: p.place_id,
+                  description: p.description,
+                  mainText: p.structured_formatting?.main_text || p.description,
+                  secondaryText: p.structured_formatting?.secondary_text || "",
+                  source: "google",
+                }))
+              )
+              setShowSuggestions(true)
+              setLoadingSuggestions(false)
+              return
+            }
+            // Fallback to OpenStreetMap Nominatim
+            fallbackOsmSuggestions(trimmed)
+          }
+        )
+      } else {
+        // Fallback to OpenStreetMap Nominatim
+        fallbackOsmSuggestions(trimmed)
+      }
+    } catch (_) {
+      fallbackOsmSuggestions(trimmed)
+    }
+  }, [])
+
+  const fallbackOsmSuggestions = async (trimmed) => {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+          trimmed
+        )}&countrycodes=in&addressdetails=1&limit=6`
+      )
+      const data = await res.json()
+      if (Array.isArray(data) && data.length > 0) {
+        setSuggestions(
+          data.map((item) => ({
+            placeId: item.place_id,
+            description: item.display_name,
+            mainText: item.name || item.display_name.split(",")[0],
+            secondaryText: item.display_name.split(",").slice(1).join(",").trim(),
+            lat: parseFloat(item.lat),
+            lon: parseFloat(item.lon),
+            addressDetails: item.address,
+            source: "osm",
+          }))
+        )
+        setShowSuggestions(true)
+      } else {
+        setSuggestions([])
+        setShowSuggestions(false)
+      }
+    } catch (e) {
+      setSuggestions([])
+      setShowSuggestions(false)
+    } finally {
+      setLoadingSuggestions(false)
+    }
+  }
+
+  const handleAddressInputChange = (e) => {
+    const val = e.target.value
+    setFormData((prev) => ({ ...prev, currentAddress: val, mapAddress: val }))
+    clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => {
+      fetchLocationSuggestions(val)
+    }, 250)
+  }
+
+  const selectSuggestion = async (s) => {
+    setShowSuggestions(false)
+    setSuggestions([])
+
+    let fullAddress = s.description
+    let lat = s.lat || 0
+    let lng = s.lon || 0
+    let city = ""
+    let state = ""
+    let district = ""
+    let pincode = ""
+
+    // If Google source, get place details
+    if (s.source === "google" && window.google?.maps?.places?.PlacesService) {
+      try {
+        const dummyNode = document.createElement("div")
+        const service = new window.google.maps.places.PlacesService(dummyNode)
+        service.getDetails({ placeId: s.placeId }, (details, status) => {
+          if (status === window.google.maps.places.PlacesServiceStatus.OK && details) {
+            fullAddress = details.formatted_address || fullAddress
+            lat = details.geometry?.location?.lat() || lat
+            lng = details.geometry?.location?.lng() || lng
+
+            details.address_components?.forEach((comp) => {
+              const types = comp.types || []
+              if (types.includes("locality")) city = comp.long_name
+              else if (types.includes("administrative_area_level_2")) district = comp.long_name
+              else if (types.includes("administrative_area_level_1")) state = comp.long_name
+              else if (types.includes("postal_code")) pincode = comp.long_name
+            })
+
+            setFormData((prev) => ({
+              ...prev,
+              currentAddress: fullAddress,
+              mapAddress: fullAddress,
+              latitude: lat,
+              longitude: lng,
+              city: city || prev.city,
+              state: state || prev.state,
+              district: district || city || prev.district,
+              pincode: pincode || prev.pincode,
+            }))
+            setLocationSuccess(`स्थान चुना गया: ${fullAddress}`)
+          }
+        })
+        return
+      } catch (_) {}
+    }
+
+    // If OSM source
+    if (s.addressDetails) {
+      const addr = s.addressDetails
+      city = addr.city || addr.town || addr.village || addr.suburb || addr.county || ""
+      district = addr.state_district || addr.county || addr.city_district || ""
+      state = addr.state || ""
+      pincode = addr.postcode || ""
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      currentAddress: fullAddress,
+      mapAddress: fullAddress,
+      latitude: lat,
+      longitude: lng,
+      city: city || prev.city,
+      state: state || prev.state,
+      district: district || city || prev.district,
+      pincode: pincode || prev.pincode,
+    }))
+    setLocationSuccess(`स्थान चुना गया: ${fullAddress}`)
+  }
 
   const fetchCurrentLocation = () => {
     if (!navigator.geolocation) {
@@ -409,19 +590,56 @@ const Register = () => {
                         )}
                       </div>
 
-                      <div className="md:col-span-2 group">
+                      <div className="md:col-span-2 group relative" ref={suggestionsBoxRef}>
                         <label className={labelCls}>
                           Full Address (पूरा पता)<RequiredStar />
-                          {formData.currentAddress && <span className="ml-2 text-[10px] text-green-600 font-bold bg-green-100/70 px-2.5 py-0.5 rounded-full">✓ Auto-filled</span>}
+                          {formData.currentAddress && <span className="ml-2 text-[10px] text-green-600 font-bold bg-green-100/70 px-2.5 py-0.5 rounded-full">✓ Selected</span>}
                         </label>
-                        <input
-                          required
-                          name="currentAddress"
-                          value={formData.currentAddress}
-                          onChange={handleInputChange}
-                          className={`${inputCls} ${formData.currentAddress ? 'border-[#e8621a] ring-2 ring-[#e8621a]/20 bg-orange-50/20' : ''}`}
-                          placeholder="B-36, near Power House Chauraha, Sector O, Aliganj, Lucknow, Uttar Pradesh 226021, India"
-                        />
+                        <div className="relative">
+                          <input
+                            required
+                            name="currentAddress"
+                            value={formData.currentAddress}
+                            onChange={handleAddressInputChange}
+                            onFocus={() => {
+                              if (suggestions.length > 0) setShowSuggestions(true);
+                            }}
+                            className={`${inputCls} pr-10 ${formData.currentAddress ? 'border-[#e8621a] ring-2 ring-[#e8621a]/20 bg-orange-50/20' : ''}`}
+                            placeholder="Type to search or enter address (e.g. Aliganj, Lucknow, Uttar Pradesh)..."
+                            autoComplete="off"
+                          />
+                          {loadingSuggestions && (
+                            <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
+                              <Loader2 size={18} className="animate-spin text-[#e8621a]" />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Suggestions Dropdown */}
+                        {showSuggestions && suggestions.length > 0 && (
+                          <div className="absolute left-0 right-0 z-50 mt-1 max-h-60 overflow-y-auto bg-white border border-gray-200 rounded-xl shadow-xl divide-y divide-gray-100">
+                            {suggestions.map((s, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => selectSuggestion(s)}
+                                className="w-full text-left px-4 py-3 hover:bg-orange-50/70 transition-colors flex items-start gap-3 group/item cursor-pointer"
+                              >
+                                <MapPin size={18} className="text-gray-400 group-hover/item:text-[#e8621a] shrink-0 mt-0.5" />
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-sm font-semibold text-gray-800 truncate group-hover/item:text-[#e8621a]">
+                                    {s.mainText || s.description}
+                                  </div>
+                                  {s.secondaryText && (
+                                    <div className="text-xs text-gray-500 truncate">
+                                      {s.secondaryText}
+                                    </div>
+                                  )}
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
                       <div className="group"><label className={labelCls}>{t("register.dob")}<RequiredStar /></label><input required name="dob" type="date" value={formData.dob} onChange={handleInputChange} className={inputCls} /></div>
                       <div className="group"><label className={labelCls}>{t("register.gender")}<RequiredStar /></label><select required name="gender" value={formData.gender} onChange={handleInputChange} className={inputCls}><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
