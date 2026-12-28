@@ -202,10 +202,11 @@ const Navbar = ({ navRef }) => {
     { to: "/", label: "Home", icon: <FiHome size={18} /> },
     { to: "/pandits", label: "Pandits", icon: <FiUsers size={18} /> },
     { to: "/pujas", label: "Pujas", icon: <FiBook size={18} /> },
+    { to: "/astrologers", label: "Astrologers", icon: <Sparkles size={18} /> },
     { to: "/contact", label: "Contact", icon: <FiPhone size={18} /> },
   ]
 
-  const isTransparentPage = ["/", "/pandits", "/pujas", "/contact", "/register", "/privacy", "/terms", "/refund"].includes(location.pathname)
+  const isTransparentPage = ["/", "/pandits", "/pujas", "/astrologers", "/contact", "/register", "/privacy", "/terms", "/refund"].includes(location.pathname)
   const isScrolledOrNotTransparent = scrolled || !isTransparentPage
   const isScrolledOrNotTransparentOrMenu = isScrolledOrNotTransparent || menuOpen
 

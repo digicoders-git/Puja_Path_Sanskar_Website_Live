@@ -1,8 +1,8 @@
-import { useState } from "react"
-import { FiMapPin, FiPlay, FiVideo, FiShield } from "react-icons/fi"
+import { useState, useEffect } from "react"
+import { FiMapPin, FiPlay, FiVideo, FiShield, FiX } from "react-icons/fi"
 import { useTranslation } from "react-i18next"
 import { FaStar, FaGraduationCap } from "react-icons/fa"
-import AppDownloadModal from "./AppDownloadModal"
+import WebBookingModal from "./WebBookingModal"
 import VideoModal from "./VideoModal"
 
 const BACKEND_URL = (import.meta.env.VITE_API_BASE_URL || "https://api.pujapathsanskar.com/api").replace(/\/api\/?$/, "")
@@ -24,7 +24,17 @@ const PanditCard = ({ pandit }) => {
   const [showVideo, setShowVideo] = useState(false)
   const [showDetail, setShowDetail] = useState(false)
   const [activeVid, setActiveVid] = useState(null)
+  const [previewImg, setPreviewImg] = useState(null)
   const { t } = useTranslation()
+
+  useEffect(() => {
+    if (!previewImg) return
+    const onKey = (e) => {
+      if (e.key === "Escape") setPreviewImg(null)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [previewImg])
 
   // API fields mapping
   const name = pandit.fullName || "Pandit Ji"
@@ -63,15 +73,27 @@ const PanditCard = ({ pandit }) => {
         {/* Header row */}
         <div className="flex items-start gap-4">
           <div
-            onClick={(e) => { e.stopPropagation(); videoSrc && setShowVideo(true); }}
-            className={`w-16 h-16 rounded-2xl overflow-hidden border-2 border-white ring-4 ring-[#e8621a]/10 shrink-0 shadow-sm relative group-hover:scale-105 transition-transform ${videoSrc ? "cursor-pointer" : ""} group/vid`}
+            onClick={(e) => {
+              e.stopPropagation()
+              setPreviewImg({ src: profilePhotoUrl, name })
+            }}
+            title="Click to view photo"
+            className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-white ring-4 ring-[#e8621a]/10 shrink-0 shadow-sm relative group-hover:scale-105 transition-transform cursor-pointer"
           >
             <img src={profilePhotoUrl} alt={name} className="w-full h-full object-cover object-top" />
             {!available && <div className="absolute inset-0 bg-black/30 backdrop-blur-[1px]" />}
             {videoSrc && (
-              <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover/vid:opacity-100 transition-opacity">
-                <FiPlay className="text-white fill-white" size={16} />
-              </div>
+              <button
+                type="button"
+                title="Play Intro Video"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setShowVideo(true)
+                }}
+                className="absolute bottom-1.5 right-1.5 w-7 h-7 rounded-full bg-black/65 hover:bg-[#e8621a] text-white flex items-center justify-center shadow-md transition-colors"
+              >
+                <FiPlay className="fill-white ml-0.5" size={12} />
+              </button>
             )}
           </div>
 
@@ -157,11 +179,18 @@ const PanditCard = ({ pandit }) => {
               <div className="space-y-3">
                 <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Recent Ceremonies</p>
                 <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
-                  {pandit.pujaPhotos?.map((img, i) => (
-                    <div key={i} className="w-20 h-20 rounded-xl overflow-hidden border border-gray-100 shrink-0">
-                      <img src={formatMediaUrl(img)} className="w-full h-full object-cover" />
-                    </div>
-                  ))}
+                  {pandit.pujaPhotos?.map((img, i) => {
+                    const fullImg = formatMediaUrl(img)
+                    return (
+                      <div
+                        key={i}
+                        onClick={() => setPreviewImg({ src: fullImg, name: `${name} - Ceremony` })}
+                        className="w-20 h-20 rounded-xl overflow-hidden border border-gray-100 shrink-0 cursor-pointer hover:ring-2 hover:ring-[#e8621a] transition-all"
+                      >
+                        <img src={fullImg} className="w-full h-full object-cover" />
+                      </div>
+                    )
+                  })}
                   {pandit.pujaVideoClips?.map((vid, i) => (
                     <div key={i} className="w-20 h-20 rounded-xl overflow-hidden border border-gray-100 shrink-0 relative cursor-pointer" onClick={() => { setActiveVid(formatMediaUrl(vid)); setShowVideo(true); }}>
                       <video src={formatMediaUrl(vid)} className="w-full h-full object-cover" />
@@ -200,10 +229,9 @@ const PanditCard = ({ pandit }) => {
       </div>
 
       {showBooking && (
-        <AppDownloadModal
+        <WebBookingModal
+          pandit={pandit}
           onClose={() => setShowBooking(false)}
-          title={t("pandits.book_on_app", { name, defaultValue: `Book ${name} on App` })}
-          subtitle={t("pandits.book_subtitle", { defaultValue: "Download our app to secure your slot instantly and get 10% off!" })}
         />
       )}
 
@@ -214,6 +242,37 @@ const PanditCard = ({ pandit }) => {
           videoSrc={activeVid || videoSrc}
           onClose={() => { setShowVideo(false); setActiveVid(null); }}
         />
+      )}
+
+      {previewImg && (
+        <div
+          onClick={() => setPreviewImg(null)}
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-md w-full flex flex-col items-center"
+          >
+            <div className="w-full flex items-center justify-between mb-3 px-1">
+              <p className="text-white font-bold text-sm truncate pr-4">{previewImg.name}</p>
+              <button
+                type="button"
+                onClick={() => setPreviewImg(null)}
+                className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors"
+                title="Close"
+              >
+                <FiX size={18} />
+              </button>
+            </div>
+            <div className="w-72 h-72 sm:w-96 sm:h-96 rounded-2xl overflow-hidden bg-gray-900 shadow-2xl border border-white/15 flex items-center justify-center">
+              <img
+                src={previewImg.src}
+                alt={previewImg.name}
+                className="w-full h-full object-contain"
+              />
+            </div>
+          </div>
+        </div>
       )}
     </>
   )

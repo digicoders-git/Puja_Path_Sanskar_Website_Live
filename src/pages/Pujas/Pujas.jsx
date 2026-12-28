@@ -10,7 +10,7 @@ import VideoModal, { VideoThumbnail } from "../../components/ui/VideoModal"
 import api from "../../api/axiosInstance"
 import { useTranslation } from "react-i18next"
 
-import AppDownloadModal from "../../components/ui/AppDownloadModal"
+import WebBookingModal from "../../components/ui/WebBookingModal"
 
 const BACKEND_URL = (import.meta.env.VITE_API_BASE_URL || "https://api.pujapathsanskar.com/api").replace(/\/api\/?$/, "")
 
@@ -298,10 +298,9 @@ const PujaCard = ({ puja }) => {
       </div>
 
       {showBooking && (
-        <AppDownloadModal
+        <WebBookingModal
+          puja={puja}
           onClose={() => setShowBooking(false)}
-          title={t("pandits.book_on_app", { name: puja.pujaName, defaultValue: `Book ${puja.pujaName} on App` })}
-          subtitle={t("pandits.book_subtitle")}
         />
       )}
 

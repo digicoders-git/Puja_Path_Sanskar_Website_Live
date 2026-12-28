@@ -6,6 +6,7 @@ import Footer from "./components/layout/Footer"
 import Home from "./pages/Home/Home"
 import Pandits from "./pages/Pandits/Pandits"
 import Pujas from "./pages/Pujas/Pujas"
+import Astrologers from "./pages/Astrologers/Astrologers"
 import Contact from "./pages/Contact/Contact"
 import Register from "./pages/Register/Register"
 import NotFound from "./pages/NotFound/NotFound"
@@ -34,7 +35,7 @@ function AppContent() {
       const nav = navRef.current
       const main = document.getElementById("main-content")
       if (nav && main) {
-        const transparentPages = ["/", "/pandits", "/pujas", "/contact", "/register", "/privacy", "/terms", "/refund", "/account-delete"]
+        const transparentPages = ["/", "/pandits", "/pujas", "/astrologers", "/contact", "/register", "/privacy", "/terms", "/refund", "/account-delete"]
         if (transparentPages.includes(location.pathname)) {
           main.style.paddingTop = '0px'
         } else {
@@ -63,6 +64,7 @@ function AppContent() {
           <Route path="/" element={<Home />} />
           <Route path="/pandits" element={<Pandits />} />
           <Route path="/pujas" element={<Pujas />} />
+          <Route path="/astrologers" element={<Astrologers />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/register" element={<Register />} />
           <Route path="/privacy" element={<Legal type="privacy" />} />
