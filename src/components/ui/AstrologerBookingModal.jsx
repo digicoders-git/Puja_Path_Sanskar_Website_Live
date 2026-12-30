@@ -18,6 +18,7 @@ export default function AstrologerBookingModal({ astrologer, onClose }) {
   const { user, isLoggedIn } = useLogin()
   const [selectedTopic, setSelectedTopic] = useState(TOPICS[0])
   const [selectedPlanIdx, setSelectedPlanIdx] = useState(0)
+  const [userPhone, setUserPhone] = useState(user?.mobile || "")
 
   const baseFees = Number(astrologer?.fees || 151)
   const plans = [
@@ -81,6 +82,12 @@ export default function AstrologerBookingModal({ astrologer, onClose }) {
   }, [isLoggedIn, astrologer?._id])
 
   useEffect(() => {
+    if (user?.mobile && !userPhone) {
+      setUserPhone(user.mobile)
+    }
+  }, [user?.mobile])
+
+  useEffect(() => {
     setAppliedOffer(null)
     setOfferMsg("")
   }, [selectedPlanIdx])
@@ -119,6 +126,11 @@ export default function AstrologerBookingModal({ astrologer, onClose }) {
   const handlePayAndBook = async (e) => {
     e.preventDefault()
     setError("")
+    const cleanPhone = userPhone.replace(/\D/g, "")
+    if (cleanPhone.length !== 10) {
+      setError("Please enter a valid 10-digit mobile number for Call Masking.")
+      return
+    }
     if (!window.Razorpay) {
       setError("Razorpay checkout failed to load. Please refresh the page.")
       return
@@ -150,8 +162,30 @@ export default function AstrologerBookingModal({ astrologer, onClose }) {
         order_id: payment.razorpayOrderId,
         prefill: {
           name: user?.name || "",
-          contact: user?.mobile || "",
+          contact: userPhone.replace(/\D/g, "") || user?.mobile || "",
           email: user?.email || "",
+        },
+        config: {
+          display: {
+            blocks: {
+              upi_id: {
+                name: "UPI ID / Number",
+                instruments: [
+                  { method: "upi", flows: ["collect"] },
+                ],
+              },
+              upi_qr: {
+                name: "UPI QR",
+                instruments: [
+                  { method: "upi", flows: ["qr"] },
+                ],
+              },
+            },
+            sequence: ["block.upi_id", "block.upi_qr", "card", "netbanking", "wallet"],
+            preferences: {
+              show_default_blocks: true,
+            },
+          },
         },
         theme: { color: "#e8621a" },
         handler: async (rzpRes) => {
@@ -195,10 +229,16 @@ export default function AstrologerBookingModal({ astrologer, onClose }) {
 
   const handleInitiateMaskedCall = async () => {
     setError("")
+    const cleanPhone = userPhone.replace(/\D/g, "")
+    if (cleanPhone.length !== 10) {
+      setError("Please enter a valid 10-digit mobile number to connect the masked call.")
+      return
+    }
     setCallLoading(true)
     try {
       const res = await api.post("/calls/astrologer/initiate", {
         astrologerId: astrologer._id,
+        userPhoneOverride: cleanPhone,
       })
       if (res.data?.success) {
         setCallActive(true)
@@ -292,6 +332,22 @@ export default function AstrologerBookingModal({ astrologer, onClose }) {
 
               {error && <p className="text-xs text-red-600 font-semibold">{error}</p>}
 
+              {!callActive && (
+                <div>
+                  <label className="block text-xs font-bold text-gray-600 mb-1">
+                    Your Mobile Number (for Masked Call) *
+                  </label>
+                  <input
+                    type="tel"
+                    maxLength={10}
+                    value={userPhone}
+                    onChange={(e) => setUserPhone(e.target.value.replace(/\D/g, ""))}
+                    placeholder="Enter 10-digit mobile number (No OTP needed)"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#e8621a]"
+                  />
+                </div>
+              )}
+
               {callActive ? (
                 <button
                   type="button"
@@ -313,6 +369,21 @@ export default function AstrologerBookingModal({ astrologer, onClose }) {
             </div>
           ) : (
             <form onSubmit={handlePayAndBook} className="space-y-4">
+              {/* Mobile Number for Call Masking (No OTP) */}
+              <div>
+                <label className="block text-xs font-bold text-gray-600 mb-1.5">
+                  Mobile Number (for Call Masking) *
+                </label>
+                <input
+                  type="tel"
+                  maxLength={10}
+                  value={userPhone}
+                  onChange={(e) => setUserPhone(e.target.value.replace(/\D/g, ""))}
+                  placeholder="Enter 10-digit mobile number (No OTP needed)"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#e8621a]"
+                />
+              </div>
+
               {/* Topic */}
               <div>
                 <label className="block text-xs font-bold text-gray-600 mb-1.5">Consultation Topic</label>

@@ -389,9 +389,18 @@ const Home = () => {
               {/* Subtle top gradient line */}
               <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#e8621a] to-[#f5a020] opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10"></div>
 
-              <div className="w-full h-48 sm:h-40 overflow-hidden relative bg-orange-50">
-                <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent z-10 pointer-events-none"></div>
-                <img src={f.img} alt={f.name} className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700" />
+              <div className="w-full h-56 sm:h-52 overflow-hidden relative bg-orange-50 flex items-center justify-center">
+                <img
+                  src={f.img}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full object-cover blur-md scale-110 opacity-35 pointer-events-none"
+                />
+                <img
+                  src={f.img}
+                  alt={f.name}
+                  className="relative z-10 max-w-full max-h-full object-contain transform group-hover:scale-105 transition-transform duration-700"
+                />
               </div>
               
               <div className="p-5 flex flex-col flex-1">

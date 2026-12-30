@@ -251,6 +251,28 @@ export default function WebBookingModal({ pandit = null, puja = null, onClose })
           contact: user?.mobile || "",
           email: user?.email || "",
         },
+        config: {
+          display: {
+            blocks: {
+              upi_id: {
+                name: "UPI ID / Number",
+                instruments: [
+                  { method: "upi", flows: ["collect"] },
+                ],
+              },
+              upi_qr: {
+                name: "UPI QR",
+                instruments: [
+                  { method: "upi", flows: ["qr"] },
+                ],
+              },
+            },
+            sequence: ["block.upi_id", "block.upi_qr", "card", "netbanking", "wallet"],
+            preferences: {
+              show_default_blocks: true,
+            },
+          },
+        },
         theme: { color: "#e8621a" },
         handler: async (rzpRes) => {
           try {
@@ -307,7 +329,7 @@ export default function WebBookingModal({ pandit = null, puja = null, onClose })
                 : `Book ${puja?.pujaName || "Puja"}`}
             </h3>
             <p className="text-xs text-white/85">
-              {isLoggedIn ? "Choose Seva, Offers & Pay securely via Razorpay" : "Login with OTP or Google to continue"}
+              {isLoggedIn ? "Choose Seva, Offers & Pay securely via Razorpay" : "Sign in with Google to continue"}
             </p>
           </div>
           <button

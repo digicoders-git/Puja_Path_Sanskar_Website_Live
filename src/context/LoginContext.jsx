@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react"
+import { createContext, useContext, useEffect, useState } from "react"
 
 const LoginContext = createContext()
 
@@ -32,6 +32,15 @@ export const LoginProvider = ({ children }) => {
     setToken("")
     setUser(null)
   }
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setToken("")
+      setUser(null)
+    }
+    window.addEventListener("auth:unauthorized", handleUnauthorized)
+    return () => window.removeEventListener("auth:unauthorized", handleUnauthorized)
+  }, [])
 
   return (
     <LoginContext.Provider

@@ -174,26 +174,27 @@ const InterestModal = ({ puja, onClose }) => {
   )
 }
 
-const PujaCard = ({ puja }) => {
+const PujaCard = ({ puja, allPandits = [] }) => {
   const [expanded, setExpanded] = useState(false)
   const [showBooking, setShowBooking] = useState(false)
   const [showInterest, setShowInterest] = useState(false)
-  const [panditCount, setPanditCount] = useState(null)
-  const [panditList, setPanditList] = useState([])
+  const [showFullImage, setShowFullImage] = useState(false)
   const { t } = useTranslation()
 
-  useEffect(() => {
-    if (!puja._id) return
-    api.get(`/pandits/by-puja/${puja._id}`)
-      .then(res => {
-        setPanditCount(res.data.totalPandits ?? res.data.pandits?.length ?? 0)
-        setPanditList(res.data.pandits || [])
-      })
-      .catch(() => {
-        setPanditCount(0)
-        setPanditList([])
-      })
-  }, [puja._id])
+  const pujaId = String(puja._id || "")
+  const pujaTypeLower = String(puja.pujaType || "").toLowerCase().trim()
+  const panditList = allPandits.filter((p) => {
+    const selected = Array.isArray(p.selectedPujas) ? p.selectedPujas : []
+    const matchesPuja = selected.some((sp) => {
+      const id = typeof sp === "string" ? sp : sp?.puja?._id || sp?.puja || sp?._id
+      return String(id || "") === pujaId
+    })
+    if (matchesPuja) return true
+    if (!pujaTypeLower) return false
+    const specs = Array.isArray(p.specializations) ? p.specializations : [p.specialization]
+    return specs.some((s) => String(s || "").toLowerCase().trim() === pujaTypeLower)
+  })
+  const panditCount = panditList.length
 
   const includesList = puja.whatIsIncluded
     ? puja.whatIsIncluded.split(",").map(s => s.trim()).filter(Boolean)
@@ -210,12 +211,23 @@ const PujaCard = ({ puja }) => {
       <div className="group bg-white rounded-2xl shadow-sm hover:shadow-[0_20px_50px_rgba(242,141,88,0.12)] transition-all duration-500 border border-gray-100 overflow-hidden hover:-translate-y-1">
         {/* Puja Image */}
         {imageUrl && (
-          <div className="w-full h-44 overflow-hidden bg-orange-50">
+          <div
+            onClick={() => setShowFullImage(true)}
+            title="Click to view full image"
+            className="relative w-full h-60 sm:h-64 overflow-hidden bg-orange-50 flex items-center justify-center cursor-pointer"
+          >
+            <img
+              src={imageUrl}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover blur-md scale-110 opacity-35 pointer-events-none"
+            />
             <img
               src={imageUrl}
               alt={puja.pujaName}
-              onError={(e) => { e.currentTarget.style.display = 'none'; }}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              data-no-lightbox="true"
+              onError={(e) => { e.currentTarget.parentElement.style.display = 'none'; }}
+              className="relative z-10 max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-500"
             />
           </div>
         )}
@@ -304,6 +316,37 @@ const PujaCard = ({ puja }) => {
         />
       )}
 
+      {showFullImage && imageUrl && (
+        <div
+          className="fixed inset-0 z-[1000] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setShowFullImage(false)}
+        >
+          <div
+            className="relative max-w-4xl w-full flex flex-col items-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowFullImage(false)}
+              className="absolute -top-11 right-0 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors"
+              aria-label="Close full image"
+            >
+              <FiX size={20} />
+            </button>
+            <img
+              src={imageUrl}
+              alt={puja.pujaName}
+              className="max-w-full max-h-[82vh] rounded-2xl object-contain shadow-2xl"
+            />
+            {puja.pujaName && (
+              <p className="mt-3 text-white font-bold text-sm sm:text-base tracking-wide text-center">
+                {puja.pujaName}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {showInterest && (
         <InterestModal
           puja={puja}
@@ -319,6 +362,7 @@ const Pujas = () => {
   const [activeVideo, setActiveVideo] = useState(null)
   const [pujas, setPujas] = useState([])
   const [pujaTypes, setPujaTypes] = useState([])
+  const [pandits, setPandits] = useState([])
 
   const queryParams = new URLSearchParams(location.search)
   const urlSearchQuery = queryParams.get("search") || ""
@@ -333,9 +377,10 @@ const Pujas = () => {
       setPujaLoading(true)
       setPujaError("")
       try {
-        const [pujaResult, typeResult] = await Promise.allSettled([
+        const [pujaResult, typeResult, panditResult] = await Promise.allSettled([
           api.get("/pujas"),
-          api.get("/puja-types")
+          api.get("/puja-types"),
+          api.get("/pandits")
         ])
 
         if (pujaResult.status === "fulfilled") {
@@ -349,6 +394,11 @@ const Pujas = () => {
         if (typeResult.status === "fulfilled") {
           const tData = typeResult.value.data
           setPujaTypes(Array.isArray(tData) ? tData : tData?.types || tData?.data || [])
+        }
+
+        if (panditResult.status === "fulfilled") {
+          const panData = panditResult.value.data
+          setPandits(Array.isArray(panData) ? panData : panData?.pandits || panData?.data || [])
         }
       } catch (err) {
         console.error("Fetch error:", err)
@@ -517,7 +567,7 @@ const Pujas = () => {
               )}
             </div>
           ) : (
-            filteredPujas.map((puja) => <PujaCard key={puja._id} puja={puja} />)
+            filteredPujas.map((puja) => <PujaCard key={puja._id} puja={puja} allPandits={pandits} />)
           )}
         </div>
       </section>
