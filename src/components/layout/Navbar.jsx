@@ -203,6 +203,7 @@ const Navbar = ({ navRef }) => {
     { to: "/pandits", label: "Pandits", icon: <FiUsers size={18} /> },
     { to: "/pujas", label: "Pujas", icon: <FiBook size={18} /> },
     { to: "/astrologers", label: "Astrologers", icon: <Sparkles size={18} /> },
+    { to: "/my-bookings", label: "My Bookings", icon: <FiBook size={18} /> },
     { to: "/contact", label: "Contact", icon: <FiPhone size={18} /> },
   ]
 

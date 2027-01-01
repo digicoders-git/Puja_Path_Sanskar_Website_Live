@@ -12,6 +12,7 @@ import Register from "./pages/Register/Register"
 import NotFound from "./pages/NotFound/NotFound"
 import Legal from "./pages/Legal/Legal"
 import AccountDelete from "./pages/AccountDelete/AccountDelete"
+import MyBookings from "./pages/MyBookings/MyBookings"
 import Loader from "./components/ui/Loader"
 import GlobalAppCTA from "./components/ui/GlobalAppCTA"
 import WelcomePopup from "./components/ui/WelcomePopup"
@@ -72,6 +73,7 @@ function AppContent() {
           <Route path="/terms" element={<Legal type="terms" />} />
           <Route path="/refund" element={<Legal type="refund" />} />
           <Route path="/account-delete" element={<AccountDelete />} />
+          <Route path="/my-bookings" element={<MyBookings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

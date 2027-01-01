@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { FiX, FiCheckCircle, FiTag, FiCalendar, FiClock, FiMapPin } from "react-icons/fi"
+import { FiX, FiCheckCircle, FiTag, FiCalendar, FiClock, FiMapPin, FiPhoneCall, FiPhoneOff } from "react-icons/fi"
 import api from "../../api/axiosInstance"
 import { useLogin } from "../../context/LoginContext"
 import WebAuthForm from "./WebAuthForm"
@@ -48,6 +48,11 @@ export default function WebBookingModal({ pandit = null, puja = null, onClose })
   const [submitting, setSubmitting] = useState(false)
   const [bookingError, setBookingError] = useState("")
   const [confirmedBooking, setConfirmedBooking] = useState(null)
+  const [userPhone, setUserPhone] = useState(user?.mobile || "")
+  const [callLoading, setCallLoading] = useState(false)
+  const [callActive, setCallActive] = useState(false)
+  const [callInfo, setCallInfo] = useState(null)
+  const [callError, setCallError] = useState("")
 
   useEffect(() => {
     const onOutside = (e) => {
@@ -344,7 +349,7 @@ export default function WebBookingModal({ pandit = null, puja = null, onClose })
         {/* Body */}
         <div className="overflow-y-auto p-5 sm:p-6 space-y-5">
           {confirmedBooking ? (
-            <div className="text-center py-6 space-y-4">
+            <div className="text-center py-4 space-y-4">
               <FiCheckCircle className="mx-auto text-green-500" size={56} />
               <h4 className="text-xl font-bold text-gray-800">Puja Booking Confirmed!</h4>
               <p className="text-sm text-gray-600">
@@ -356,10 +361,90 @@ export default function WebBookingModal({ pandit = null, puja = null, onClose })
                 <p><span className="font-bold">Total Amount:</span> ₹{finalAmount}</p>
                 <p><span className="font-bold">Paid Now:</span> ₹{payableAmount}</p>
               </div>
+
+              {confirmedBooking._id && (
+                <div className="bg-green-50/70 border border-green-200 rounded-2xl p-4 space-y-3 text-left">
+                  <p className="text-xs font-bold text-green-800 flex items-center gap-1.5">
+                    <FiPhoneCall size={14} /> Connect with Pandit via Call Masking
+                  </p>
+                  {!callActive && (
+                    <input
+                      type="tel"
+                      maxLength={10}
+                      value={userPhone}
+                      onChange={(e) => setUserPhone(e.target.value.replace(/\D/g, ""))}
+                      placeholder="Enter your 10-digit mobile number (No OTP needed)"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:border-[#e8621a]"
+                    />
+                  )}
+                  {callActive && callInfo && (
+                    <div className="bg-white border border-orange-200 rounded-xl p-3 text-xs space-y-1">
+                      <p className="font-bold text-[#e8621a]">Masked Call Initiated!</p>
+                      <p className="text-gray-700">Please pick up the incoming call on your mobile.</p>
+                      {callInfo.virtualNumber && (
+                        <p className="text-gray-600">Virtual Number: <b>{callInfo.virtualNumber}</b></p>
+                      )}
+                    </div>
+                  )}
+                  {callError && <p className="text-xs text-red-600 font-semibold">{callError}</p>}
+                  {callActive ? (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await api.post("/calls/hangup", {
+                            callSid: callInfo?.callSid,
+                            bookingId: confirmedBooking._id,
+                          })
+                        } catch (_) {}
+                        setCallActive(false)
+                        setCallInfo(null)
+                      }}
+                      className="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <FiPhoneOff size={15} /> End Masked Call
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={callLoading}
+                      onClick={async () => {
+                        const clean = (userPhone || user?.mobile || "").replace(/\D/g, "")
+                        if (clean.length !== 10) {
+                          setCallError("Please enter a valid 10-digit mobile number.")
+                          return
+                        }
+                        setCallError("")
+                        setCallLoading(true)
+                        try {
+                          const res = await api.post("/calls/initiate", {
+                            bookingId: confirmedBooking._id,
+                            userPhoneOverride: clean,
+                          })
+                          if (res.data?.success) {
+                            setCallActive(true)
+                            setCallInfo(res.data)
+                          } else {
+                            setCallError(res.data?.message || "Failed to initiate masked call.")
+                          }
+                        } catch (err) {
+                          setCallError(err.response?.data?.message || "Failed to initiate masked call.")
+                        } finally {
+                          setCallLoading(false)
+                        }
+                      }}
+                      className="w-full py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                    >
+                      <FiPhoneCall size={15} /> {callLoading ? "Connecting Masked Call..." : "Call Pandit (Masked)"}
+                    </button>
+                  )}
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#e8621a] to-[#f5a020] text-white font-bold text-sm shadow-md"
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#e8621a] to-[#f5a020] text-white font-bold text-sm shadow-md cursor-pointer"
               >
                 Done
               </button>
